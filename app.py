@@ -1,66 +1,104 @@
+"""SmogShield - Streamlit app. Run: streamlit run app.py"""
+import html
+import os
 import time
-from collections import defaultdict, deque
 
-from flask import Flask, jsonify, render_template, request
+import streamlit as st
 
 from aqi import AirQualityError, fetch_air_quality
-from planner import generate_plan, validate_profile
+from planner import COMMUTES, HOMES, LANGS, generate_plan, validate_profile
 
-app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 8 * 1024  # requests are tiny; reject anything larger
+st.set_page_config(page_title="SmogShield", page_icon="🌫️", layout="wide")
 
-RATE_LIMIT, WINDOW = 20, 60  # 20 plan requests per IP per minute
-_hits = defaultdict(deque)
-
-
-def _client_ip():
-    fwd = request.headers.get("X-Forwarded-For", "")
-    return fwd.split(",")[0].strip() or request.remote_addr or "unknown"
+HOUSEHOLD = {"children": "Children", "elderly": "Older adults", "breathing": "Someone with breathing trouble"}
+GROUPS = (("routines", "Daily routines"), ("indoor", "Indoor air"), ("alternatives", "Cleaner alternatives"))
+MAX_CALLS_PER_MINUTE = 10
 
 
-def _rate_limited(ip):
-    now, q = time.time(), _hits[ip]
-    while q and now - q[0] > WINDOW:
-        q.popleft()
-    if len(q) >= RATE_LIMIT:
+def load_secrets():
+    """Expose Streamlit secrets as env vars so planner.py can read them."""
+    for name in ("GEMINI_API_KEY", "GEMINI_MODEL"):
+        try:
+            value = st.secrets.get(name)
+        except Exception:  # no secrets file configured
+            value = None
+        if value and not os.environ.get(name):
+            os.environ[name] = str(value)
+
+
+def throttled():
+    """Per-session limit so one visitor cannot burn the API quota."""
+    now = time.time()
+    calls = [t for t in st.session_state.get("calls", []) if now - t < 60]
+    if len(calls) >= MAX_CALLS_PER_MINUTE:
         return True
-    q.append(now)
+    st.session_state["calls"] = calls + [now]
     return False
 
 
-@app.after_request
-def security_headers(resp):
-    resp.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
-    resp.headers["X-Content-Type-Options"] = "nosniff"
-    resp.headers["Referrer-Policy"] = "no-referrer"
-    return resp
+def render(air, plan, source):
+    st.markdown(
+        f"<div style='border-left:12px solid {air['colour']};background:#fff;padding:1rem 1.25rem;border-radius:6px'>"
+        f"<div style='font:700 3.5rem/1 Georgia,serif'>{int(air['aqi'])}</div>"
+        f"<div style='font-weight:700;font-size:1.15rem'>{html.escape(air['label'])} air in {html.escape(air['place'])}</div>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+    st.write(plan["summary"])
+    for key, title in GROUPS:
+        st.subheader(title)
+        for item in plan[key]:
+            with st.container(border=True):
+                st.markdown(f"**{item['title']}**")
+                st.write(item["action"])
+                st.markdown(f"*Why it matters:* {item['impact']}")
+    st.caption(
+        "Plan source: " + ("Google Gemini" if source == "gemini" else "built-in rules (AI unavailable)")
+        + ". Air data: Open-Meteo. General guidance, not medical advice."
+    )
 
 
-@app.get("/")
-def index():
-    return render_template("index.html")
+def main():
+    load_secrets()
+    st.title("SmogShield")
+    st.write("Check the air in your city, then get a plan for your family's day. Each step explains what it changes.")
+    left, right = st.columns([1, 2], gap="large")
+
+    with left:
+        with st.form("profile"):
+            city = st.text_input("City", max_chars=60, placeholder="e.g. Delhi, Bhubaneswar")
+            commute = st.selectbox("How do you usually travel?", list(COMMUTES), index=1,
+                                   format_func=lambda k: COMMUTES[k].capitalize())
+            home = st.selectbox("Where do you live?", list(HOMES), format_func=lambda k: HOMES[k].capitalize())
+            household = st.multiselect("Who is at home?", list(HOUSEHOLD), format_func=HOUSEHOLD.get)
+            purifier = st.checkbox("We have an air purifier")
+            language = st.selectbox("Language", list(LANGS), format_func=LANGS.get)
+            submitted = st.form_submit_button("Get my plan", type="primary")
+
+    with right:
+        if submitted:
+            try:
+                profile = validate_profile({"city": city, "commute": commute, "home": home,
+                                            "household": household, "purifier": purifier, "language": language})
+            except ValueError as exc:
+                st.error(str(exc))
+            else:
+                if throttled():
+                    st.warning("Too many requests. Please wait a minute.")
+                else:
+                    with st.spinner("Checking the air and building your plan..."):
+                        try:
+                            air = fetch_air_quality(profile["city"])
+                        except AirQualityError as exc:
+                            st.error(str(exc))
+                        else:
+                            plan, source = generate_plan(profile, air)
+                            st.session_state["result"] = (air, plan, source)
+        result = st.session_state.get("result")
+        if result:
+            render(*result)
+        else:
+            st.info("Your plan will appear here once you enter a city.")
 
 
-@app.get("/healthz")
-def healthz():
-    return jsonify(status="ok")
-
-
-@app.post("/api/plan")
-def plan():
-    if _rate_limited(_client_ip()):
-        return jsonify(error="Too many requests. Please wait a minute."), 429
-    try:
-        profile = validate_profile(request.get_json(silent=True))
-    except ValueError as exc:
-        return jsonify(error=str(exc)), 400
-    try:
-        air = fetch_air_quality(profile["city"])
-    except AirQualityError as exc:
-        return jsonify(error=str(exc)), 502
-    result, source = generate_plan(profile, air)
-    return jsonify(air=air, plan=result, source=source)
-
-
-if __name__ == "__main__":
-    app.run(debug=False)
+main()
