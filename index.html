@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmogShield - daily air plan for your family</title>
+<meta name="description" content="Enter your city and household to get a low-emission daily plan, indoor air hacks and cleaner alternatives, with the impact of each choice explained.">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a class="skip" href="#plan">Skip to your plan</a>
+<header>
+  <h1>SmogShield</h1>
+  <p class="lede">Check the air in your city, then get a plan for your family's day. Each step explains what it changes.</p>
+</header>
+<main>
+  <form id="form" novalidate>
+    <label for="city">City</label>
+    <input id="city" name="city" required maxlength="60" autocomplete="address-level2" placeholder="e.g. Delhi, Bhubaneswar">
+
+    <label for="commute">How do you usually travel?</label>
+    <select id="commute"><option value="walk_cycle">Walk or cycle</option><option value="public" selected>Bus, metro or train</option><option value="two_wheeler">Two-wheeler</option><option value="car">Car</option></select>
+
+    <label for="home">Where do you live?</label>
+    <select id="home"><option value="apartment">Apartment</option><option value="house">Independent house</option></select>
+
+    <fieldset>
+      <legend>Who is at home?</legend>
+      <label class="check"><input type="checkbox" name="household" value="children"> Children</label>
+      <label class="check"><input type="checkbox" name="household" value="elderly"> Older adults</label>
+      <label class="check"><input type="checkbox" name="household" value="breathing"> Someone with breathing trouble</label>
+      <label class="check"><input type="checkbox" id="purifier"> We have an air purifier</label>
+    </fieldset>
+
+    <label for="language">Language</label>
+    <select id="language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="or">ଓଡ଼ିଆ</option></select>
+
+    <button type="submit" id="go">Get my plan</button>
+  </form>
+
+  <section id="plan" tabindex="-1" aria-live="polite" aria-busy="false">
+    <p class="empty">Your plan will appear here once you enter a city.</p>
+  </section>
+</main>
+<footer><p>Air data: Open-Meteo. Plans are generated with Google Gemini and are general guidance, not medical advice.</p></footer>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

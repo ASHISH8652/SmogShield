@@ -1,0 +1,28 @@
+:root{--haze:#E8ECEE;--ink:#14222B;--teal:#0B5560;--line:#B9C5CB;--card:#fff;--muted:#47565F}
+*{box-sizing:border-box}
+body{margin:0;background:var(--haze);color:var(--ink);font:1rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2{font-family:"Iowan Old Style",Georgia,serif;line-height:1.15}
+header,main,footer{max-width:960px;margin:0 auto;padding:1.25rem}
+h1{font-size:clamp(2rem,6vw,3.25rem);margin:.5rem 0}
+.lede{max-width:60ch;color:var(--muted);margin:0}
+main{display:grid;gap:1.5rem}
+@media(min-width:800px){main{grid-template-columns:340px 1fr;align-items:start}}
+form{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.25rem;display:grid;gap:.5rem}
+label{font-weight:600}.check{font-weight:400;display:flex;gap:.5rem;align-items:center;margin:.25rem 0}
+input:not([type]),select{width:100%;padding:.6rem;border:1px solid #6B7B84;border-radius:4px;font:inherit;background:#fff;color:var(--ink)}
+fieldset{border:1px solid var(--line);border-radius:4px;padding:.5rem .75rem}
+button{margin-top:.5rem;padding:.8rem;border:0;border-radius:4px;background:var(--teal);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #F2A900;outline-offset:2px}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:#fff;padding:.5rem;z-index:2}
+#plan{outline:none}.empty,.error{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1rem;margin:0}
+.error{border-color:#C62828;color:#7F1414}
+.gauge{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1rem 1.25rem;border-left-width:12px}
+.gauge .num{font:700 3.5rem/1 "Iowan Old Style",Georgia,serif}.gauge .lab{font-weight:700;font-size:1.15rem}
+.gauge p{margin:.4rem 0 0;color:var(--muted)}
+section.group{margin-top:1.5rem}h2{font-size:1.5rem;margin:0 0 .5rem}
+ul{list-style:none;padding:0;margin:0;display:grid;gap:.75rem}
+li{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.9rem 1rem}
+li h3{margin:0 0 .25rem;font-size:1.05rem}li p{margin:.2rem 0}.why{color:var(--teal);font-weight:600}
+footer{color:var(--muted);font-size:.9rem}
+@media(prefers-reduced-motion:no-preference){button{transition:opacity .15s}}
